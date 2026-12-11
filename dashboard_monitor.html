@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor PC Lab</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#0f172a;--muted:#64748b;--line:#dde3ea;--soft:#f1f5f9;--ok:#059669;--warn:#d97706;--bad:#dc2626;--track:#e2e8f0;--accent:#0891b2;--on:#fff;--side:#0f172a;--shadow:0 1px 2px #0f172a0a}
+@media (prefers-color-scheme:dark){:root{--bg:#090d14;--panel:#111826;--ink:#e6eaf1;--muted:#8793a6;--line:#1d2636;--soft:#172031;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--track:#212c40;--accent:#22d3ee;--on:#04141a;--side:#0c121c;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh;transition:grid-template-columns .22s ease}
+.app.closed{grid-template-columns:0 1fr}
+.app.closed .side{padding-left:0;padding-right:0;visibility:hidden}
+.side{min-width:0;overflow-x:hidden;transition:padding .22s,visibility .22s;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);color:#cbd5e1;padding:22px 14px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:center;gap:12px;padding:0 6px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--on);display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px}
+h1{margin:0;font-size:1.05rem;font-weight:800;letter-spacing:-.02em;color:#fff}
+.sub{color:#94a3b8;font-size:.72rem;margin-top:1px;line-height:1.3}
+.tabs{display:flex;flex-direction:column;gap:6px;flex:1}
+.tabs::before{content:"Kelompok";font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#64748b;padding:0 8px 2px}
+.seg{display:flex;flex-direction:column;gap:2px}
+.side button{display:flex;align-items:center;width:100%;text-align:left;padding:9px 12px;border:0;border-radius:10px;background:transparent;color:#cbd5e1;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+.side button:hover{background:#ffffff12;color:#fff}
+.side button.on{background:color-mix(in srgb,var(--accent) 24%,transparent);color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+.side button .n{margin-left:auto;font-size:.72rem;padding:1px 8px;border-radius:999px;background:#ffffff1a;color:#e2e8f0}
+.side button.act{border:1px dashed #ffffff2b;color:#94a3b8;font-weight:500;font-size:.82rem}
+.side button.act:hover{color:#fff;border-color:#ffffff55}
+.side button.danger{color:#fca5a5}
+.sep{flex:1 1 12px}
+.card.hl{outline:3px solid var(--accent);outline-offset:2px}
+.pop{position:fixed;right:16px;bottom:90px;width:min(360px,calc(100vw - 32px));max-height:min(60vh,420px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 48px #0000004d;z-index:11;padding:8px}
+.pop h4{margin:6px 8px 8px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.pop button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:9px 12px;margin-top:4px;border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:8px;background:color-mix(in srgb,var(--warn) 14%,var(--panel));color:var(--ink);font-weight:700;font-size:.88rem;cursor:pointer}
+.pop button.hot{border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--panel))}
+.pop button:hover{filter:brightness(.97)}
+.pop .wn{display:flex;align-items:center;gap:8px;width:100%}
+.pop .wg{margin-left:auto;flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:700;padding:2px 9px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+.pop .wg[style]{border-color:var(--gc);background:color-mix(in srgb,var(--gc) 22%,var(--panel));color:var(--ink)}
+.pop small{font-weight:400;font-size:.74rem;color:var(--muted)}
+.pop .none{padding:14px 10px;font-size:.84rem;color:var(--muted);text-align:center}
+.nb{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--warn);color:#fff;font-size:.7rem;font-weight:800;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--panel);font-variant-numeric:tabular-nums}
+.nb.hot{background:var(--bad)}
+.nb[hidden]{display:none}
+.ctl button.ring svg{animation:ring 1.2s ease-in-out infinite;transform-origin:50% 10%}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-14deg)}}
+@media (prefers-reduced-motion:reduce){.ctl button.ring svg{animation:none}}
+.content{min-width:0}
+header{position:sticky;top:0;z-index:8;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px clamp(16px,3vw,32px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;gap:8px;flex:1 1 260px;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px;color:var(--muted)}
+.search:focus-within{border-color:var(--accent);outline:3px solid color-mix(in srgb,var(--accent) 20%,transparent)}
+.search svg{width:17px;height:17px;flex:none}
+.search input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.9rem;padding:10px 0;outline:0;min-width:0}
+.sum{margin-left:auto}
+.sum div{display:flex;align-items:baseline;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 14px}
+.sum b{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sum span{font-size:.76rem;color:var(--muted);font-weight:600}
+button{font:inherit}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.status{padding:6px clamp(16px,3vw,32px) 0;color:var(--muted);font-size:.85rem;min-height:1.4em}
+.status.bad{color:var(--bad)}
+main{padding:14px clamp(16px,3vw,32px) 150px}
+.grp{margin-bottom:28px}
+.grp h2{margin:0 0 12px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);display:flex;gap:10px;align-items:center}
+.grp h2::after{content:"";flex:1;height:1px;background:var(--line);order:3}
+.grp h2 span{font-weight:700;font-size:.72rem;padding:2px 9px;border-radius:6px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);letter-spacing:0;text-transform:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.card.warm{border-left-color:var(--warn)}.card.hot{border-left-color:var(--bad)}.card.off{border-left-color:var(--muted);opacity:.78}
+.card[style*="--gc"]{border-top:4px solid var(--gc);background:color-mix(in srgb,var(--gc) 7%,var(--panel))}
+.card.card.warm{border:2px solid var(--warn);border-left-width:8px;background:color-mix(in srgb,var(--warn) 24%,var(--panel));box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 28%,transparent),0 8px 24px color-mix(in srgb,var(--warn) 35%,transparent)}
+.card.card.hot{border:2px solid var(--bad);border-left-width:8px;background:color-mix(in srgb,var(--bad) 28%,var(--panel));box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 32%,transparent),0 8px 28px color-mix(in srgb,var(--bad) 45%,transparent)}
+.gc{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border:1px dashed #ffffff2b;border-radius:10px;color:#94a3b8;font-size:.82rem}
+.gc input{width:36px;height:24px;border:0;padding:0;background:none;cursor:pointer}
+.ib{width:28px;height:28px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--warn);cursor:pointer}
+.ib:hover{border-color:var(--warn)}
+.ib svg{width:16px;height:16px}
+#pdlg{width:min(480px,calc(100vw - 32px))}
+.ct{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.name{font-weight:800;font-size:1rem;word-break:break-all;letter-spacing:-.01em}
+.meta{font-size:.74rem;color:var(--muted)}
+.badge{flex:none;width:12px;height:12px;margin:5px 2px 0 0;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
+.card.warm .badge{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 25%,transparent);animation:blink 1s infinite;animation-delay:var(--ph1,0s)}
+.card.hot .badge{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 25%,transparent);animation:blink .5s infinite;animation-delay:var(--ph2,0s)}
+.card.off .badge{background:var(--muted);box-shadow:none}
+@keyframes blink{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.badge{animation:none!important}}
+.menu{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+.menu:hover{border-color:var(--accent);color:var(--accent)}
+.menu svg{width:20px;height:20px}
+.row{margin-top:14px}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:.8rem;font-weight:700}
+.lbl .meta{font-weight:400}
+.lbl b{font-variant-numeric:tabular-nums;font-size:.95rem}
+.track{height:6px;border-radius:3px;background:var(--track);margin-top:7px;overflow:hidden}
+.fill{height:100%;width:0;border-radius:3px;background:var(--ok);transition:width .5s,background .3s}
+.fill.warn{background:var(--warn)} .fill.bad{background:var(--bad)}
+.cores{display:flex;gap:3px;align-items:flex-end;height:28px;margin-top:8px}
+.cores i{flex:1;background:var(--accent);opacity:.7;border-radius:2px;min-height:2px;transition:height .5s}
+.net{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;font-size:.76rem}
+.net div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+.net b{display:block;font-variant-numeric:tabular-nums;font-size:.9rem}
+.tmp{font-weight:700;color:var(--ok)}
+.tmp.warn,.tc.warn{color:var(--warn)}.tmp.bad,.tc.bad{color:var(--bad)}
+.temps{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:10px}
+.tc{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ok);display:flex;flex-direction:column}
+.tc i{font-style:normal;font-weight:400;font-size:.65rem;color:var(--muted)}
+.dt{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.78rem}
+td,th{padding:5px 0;text-align:left;font-weight:400;border-top:1px solid var(--line)}
+th{color:var(--muted);font-weight:700;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.err{margin-top:14px;color:var(--muted);font-size:.84rem;background:var(--soft);border-radius:8px;padding:11px}
+.foot{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+select{flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:inherit;font-size:.84rem}
+.empty{text-align:center;color:var(--muted);padding:72px 0}
+.ch{display:block;width:100%;height:46px;margin-top:7px;background:var(--soft);border-radius:8px}
+.ch.ok{color:var(--ok)}.ch.warn{color:var(--warn)}.ch.bad{color:var(--bad)}
+.ch *{vector-effect:non-scaling-stroke}
+.ch path{stroke:var(--line);fill:none}
+.net+.ch{margin-top:10px}
+.pwr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px}
+.pwr button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;font-size:.66rem;font-weight:600;border-radius:8px;background:var(--soft);border:1px solid var(--line);line-height:1.1;cursor:pointer}
+.pwr svg,.ctl svg{width:18px;height:18px;flex:none}
+.pwr .pa,.ctl .pa{color:var(--accent)} .pwr .pd,.ctl .pd{color:var(--bad)} .pwr .pk,.ctl .pk{color:var(--warn)} .pwr .pn,.ctl .pn{color:var(--ok)}
+.pwr button:not(:disabled):hover,.ctl button:hover{background:color-mix(in srgb,currentColor 12%,var(--panel));border-color:currentColor}
+.pwr button:last-child:nth-child(3n+1){grid-column:1/-1}
+#adlg{width:min(560px,calc(100vw - 32px))}
+#aq{width:100%;margin-top:12px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit}
+.al{max-height:46vh;overflow:auto;margin-top:10px}
+.ar{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.84rem}
+.ar .an{flex:1;min-width:0;word-break:break-word;font-weight:600}
+.ar .an small{display:block;color:var(--muted);font-size:.7rem;font-weight:400}
+.ar button{padding:5px 12px;font-size:.78rem;color:var(--bad)}
+.bar{position:fixed;left:calc(248px + 16px);right:16px;bottom:14px;transition:left .22s ease;display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;padding:10px 16px;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 36px #0f172a26;z-index:9}
+.app.closed~.bar{left:16px}
+.bar .tot{display:flex;gap:22px;font-variant-numeric:tabular-nums}
+.bar .tot div{display:flex;flex-direction:column}
+.bar .tot b{font-size:1rem;line-height:1.2;font-weight:800}
+.bar .tot span{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fleet{flex:1 1 240px;max-width:460px;font-size:.7rem;color:var(--muted)}
+.fleet .ch{height:36px;margin:0 0 3px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.ctl button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:0;cursor:pointer}
+.ctl button svg{width:22px;height:22px}
+#toasts{position:fixed;right:16px;bottom:104px;display:flex;flex-direction:column;gap:8px;z-index:10;max-width:min(340px,calc(100vw - 32px))}
+.toast{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;padding:12px 16px;font-size:.86rem;box-shadow:0 10px 30px #0003;cursor:pointer}
+.limr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.78rem}
+.blk{color:var(--bad);font-weight:700}
+.lb{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font-size:.78rem;font-weight:600;cursor:pointer}
+.lb:hover{border-color:var(--accent);color:var(--accent)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:22px;width:min(400px,calc(100vw - 32px));box-shadow:0 24px 60px #0006}
+dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
+dialog h3{margin:0 0 2px;font-size:1.1rem}
+dialog label{display:block;margin-top:14px;font-size:.82rem;font-weight:700}
+dialog input[type=number],dialog select{width:100%;margin-top:6px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-weight:400}
+.fr{display:flex;gap:8px}.fr select{width:84px;flex:none}
+dialog input[type=file]{width:100%;margin-top:6px;padding:8px;border:1px dashed var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-size:.84rem;font-weight:400}
+dialog progress{display:block;width:100%;height:8px;margin-top:14px;accent-color:var(--accent)}
+dialog progress[hidden]{display:none}
+[hidden]{display:none!important}
+dialog .meta+.meta{margin-top:10px}
+#fdlg{width:min(480px,calc(100vw - 32px))}
+.kr{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.kl{display:grid;gap:14px;margin-top:14px;max-height:50vh;overflow:auto}
+.kl .kr{margin-top:6px;padding-top:0;border-top:0}
+dialog .ck{display:flex;align-items:center;gap:8px;font-weight:600}
+.da{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+#hdlg{width:min(780px,calc(100vw - 32px))}
+.hs{display:flex;flex-direction:column;gap:16px;max-height:64vh;overflow:auto;margin-top:12px}
+.hs table{margin-top:0}.hs td,.hs th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.hs td.n,.hs th.n{text-align:right;font-variant-numeric:tabular-nums}
+.hs tr[data-tgl]{cursor:pointer}.hs tr[data-tgl]:hover td{background:var(--soft)}
+.hs tr.sel td{background:var(--soft);font-weight:700}
+.hs h4{margin:0 0 6px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.hs small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+dialog button{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer}
+dialog button.pri{background:var(--accent);color:var(--on);border-color:var(--accent)}
+@media (max-width:900px){
+ .app{grid-template-columns:1fr}
+ .side{position:static;height:auto;padding:14px;gap:12px}
+ .tabs{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;align-items:center;flex:none}
+ .tabs::before,.sep{display:none}
+ .seg{flex-direction:row}
+ .side button{width:auto;white-space:nowrap}
+ .app.closed{grid-template-columns:1fr}.app.closed .side{display:none}
+ .bar,.app.closed~.bar{left:8px;right:8px;bottom:8px}
+ .ctl{margin-left:0;width:100%}.ctl button{flex:1;width:auto}
+ .pop{right:8px;width:calc(100vw - 16px)}
+ .fleet{max-width:none}
+ main{padding-bottom:270px}#toasts{bottom:260px}
+}
+.pop[id=op]{bottom:auto;top:68px}
+#op button{border-left-color:var(--muted);background:var(--soft)}
+#tp button{border-left-color:var(--accent);background:var(--soft)}
+.pop .track{display:block;width:100%}
+.pop .fill{display:block}
+.sum .sumb{display:flex;align-items:baseline;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 14px;color:var(--ink);cursor:pointer}
+.sum .sumb:hover,.bar .tot .totb:hover b{color:var(--accent);border-color:var(--accent)}
+.bar .tot .totb{display:flex;flex-direction:column;align-items:flex-start;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer}
+.bar .tot .totb:hover b{border:0}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 12l3-3 3 2 4-4"/></svg></div><div>
+    <h1>Monitor PC Lab</h1>
+    <div class="sub">Jaringan lokal saja · diperbarui tiap 2 detik</div>
+  </div></div>
+  <nav class="tabs" id="tabs" aria-label="Kelompok PC"></nav>
+  <button class="act" id="histB" type="button" title="Riwayat pemakaian internet per hari" aria-haspopup="dialog">Riwayat internet</button>
+</aside>
+<div class="content">
+<header>
+  <button class="menu" id="menu" aria-label="Buka/tutup sidebar" aria-expanded="true" title="Buka/tutup sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Cari nama, komputer, atau IP" autocomplete="off"></label>
+  <div class="sum">
+    <button class="sumb" id="sumB" type="button" title="Lihat PC yang tidak menyala" aria-haspopup="dialog"><b id="sOn">0</b><span>PC online</span></button>
+  </div>
+</header>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<main id="main"></main>
+</div>
+</div>
+
+<footer class="bar">
+  <div class="tot">
+    <div><b id="sDl">–</b><span>Total unduh</span></div>
+    <div><b id="sUl">–</b><span>Total unggah</span></div>
+    <button class="totb" id="useB" type="button" title="Pemakaian hari ini (reset otomatis tiap hari). Klik: 5 PC terbanyak" aria-haspopup="dialog"><b id="sUse">–</b><span>Internet terpakai</span></button>
+    <div><b id="scope">–</b><span>Target perintah</span></div>
+  </div>
+  <div class="fleet" id="fleet"></div>
+  <div class="ctl" id="ctl"></div>
+</footer>
+<dialog id="dlg" aria-labelledby="dT">
+  <form id="lf" method="dialog">
+    <h3 id="dT">Batas internet</h3>
+    <div class="meta" id="dS"></div>
+    <label>Kuota total (unduh + unggah)
+      <div class="fr"><input id="dK" type="number" min="0" step="any" placeholder="Kosong = tidak diubah, 0 = tanpa batas"><select id="dU"><option value="1">MB</option><option value="1024">GB</option></select></div>
+    </label>
+    <label>Batas kecepatan maks. (Mbps)
+      <input id="dM" type="number" min="0" step="any" placeholder="Kosong = tidak diubah, 0 = tanpa batas">
+    </label>
+    <label>Akses internet
+      <select id="dB"><option value="">Tidak diubah</option><option value="1">Blokir sekarang</option><option value="0">Buka (tidak diblokir)</option></select>
+    </label>
+    <label class="ck"><input type="checkbox" id="dR"> Reset pemakaian ke 0</label>
+    <div class="da"><button type="button" id="dC">Batal</button><button class="pri" type="submit">Simpan</button></div>
+  </form>
+</dialog>
+<dialog id="fdlg" aria-labelledby="fT">
+  <form id="ff" method="dialog">
+    <h3 id="fT">Kirim file</h3>
+    <div class="meta" id="fS"></div>
+    <label id="fFl">Pilih file
+      <input id="fF" type="file" multiple>
+    </label>
+    <div class="meta" id="fH">File akan masuk ke folder Downloads di PC siswa.</div>
+    <progress id="fP" max="100" value="0" hidden></progress>
+    <div class="meta" id="fM" role="status" aria-live="polite"></div>
+    <div class="kl" id="fL"></div>
+    <div class="da"><button type="button" id="fC">Batal</button><button class="pri" type="submit" id="fG">Kirim</button></div>
+  </form>
+</dialog>
+<dialog id="pdlg" aria-labelledby="pT">
+  <h3 id="pT"></h3>
+  <div class="meta" id="pS"></div>
+  <div id="pB"></div>
+  <div class="da"><button type="button" id="pC">Tutup</button></div>
+</dialog>
+<div id="wp" class="pop" hidden role="dialog" aria-label="Peringatan"></div>
+<div id="op" class="pop" hidden role="dialog" aria-label="PC tidak menyala"></div>
+<div id="tp" class="pop" hidden role="dialog" aria-label="Pemakaian internet terbanyak"></div>
+<dialog id="hdlg" aria-labelledby="hT">
+  <h3 id="hT">Riwayat internet harian</h3>
+  <div class="meta">Dihitung dari data agent tiap PC. Angka hari ini terus bertambah dan mulai dari nol lagi besok.</div>
+  <div class="hs" id="hB"></div>
+  <div class="da"><button type="button" id="hC">Tutup</button></div>
+</dialog>
+<dialog id="adlg" aria-labelledby="aT">
+  <h3 id="aT">Aplikasi</h3>
+  <div class="meta" id="aS"></div>
+  <input id="aq" type="search" placeholder="Cari aplikasi" autocomplete="off">
+  <div class="meta" id="aR" role="status" aria-live="polite" style="margin-top:10px"></div>
+  <progress id="aPg" max="100" value="0" hidden aria-label="Progres uninstall"></progress>
+  <div class="al" id="aL"></div>
+  <div class="da"><button type="button" id="aC">Tutup</button></div>
+</dialog>
+<div id="toasts" role="alert" aria-live="assertive"></div>
+<script>
+const INTERVAL = 2000;
+const isHttp = location.protocol.startsWith("http");
+const ls = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+let base = isHttp ? "" : (ls.get("serverBase") || "http://localhost:8000");
+let st = { pcs: {}, groups: [], assign: {}, wol: [] };
+let view = ls.get("view") || "all";      // all | none | g:<nama grup>
+let connected = false;
+let q = "", detail = ls.get("detail") !== "0";
+const tl = t => t >= 85 ? "bad" : t >= 70 ? "warn" : "";
+const vis = p => !q || [p.d.user, p.d.host, p.d.ip || p.ip].join(" ").toLowerCase().includes(q);
+const IC = {
+  powershell: '<path d="M4 17l6-5-6-5M12 19h8"/>',
+  closeapps: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  shutdown: '<path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/>',
+  restart: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  wake: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  sendfile: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>',
+  limit: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  apps: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'
+};
+const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+
+const fmtB = n => { const u = ["B","KB","MB","GB","TB"]; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return n.toFixed(i > 1 ? 1 : 0) + " " + u[i]; };
+const fmtS = n => fmtB(n) + "/s";
+const fmtUp = s => { const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60); return (d ? d + "h " : "") + h + "j " + m + "m"; };
+const gcs = () => { try { return JSON.parse(ls.get("gcolors") || "{}"); } catch (e) { return {}; } };
+const gcol = g => {
+  if (!g) return "";
+  const h = [...g].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 360;
+  const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (.5 - .325 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+  return gcs()[g] || "#" + f(0) + f(8) + f(4);
+};
+const gst = p => p.group ? ` style="--gc:${gcol(p.group)}"` : "";
+const lvl = p => p >= 90 ? "bad" : p >= 75 ? "warn" : "";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = id => document.getElementById(id);
+const N = 60, hist = {}, nh = {};
+// total unduh/unggah semua PC di tampilan aktif, dihitung dari riwayat per PC
+const fleetSeries = k => {
+  const hs = shownPcs().map(p => (nh[p.d.host] || {})[k] || []);
+  const n = Math.max(0, ...hs.map(a => a.length));
+  return Array.from({ length: n }, (_, i) => hs.reduce((s, a) => s + (a[a.length - n + i] ?? 0), 0));
+};
+let lastView = null;
+const alerts = {};
+const seenH = {};
+let hasilInit = false;
+const periMiss = d => { const q = d.periferal || {}; return [q.keyboard === false ? "Keyboard" : "", q.mouse === false ? "Mouse" : ""].filter(Boolean); };
+const toast = (m, kind) => { const e = document.createElement("div"); e.className = "toast"; e.textContent = m; if (kind) e.style.borderLeftColor = kind === "warn" ? "var(--warn)" : "var(--ok)"; e.onclick = () => e.remove(); $("toasts").appendChild(e); setTimeout(() => e.remove(), 10000); };
+const push = (a, v) => { a.push(v); if (a.length > N) a.shift(); };
+const svg = (series, max, cls = "") => {
+  const g = series.map(s => {
+    const x0 = ((N - s.d.length) / (N - 1) * 120).toFixed(1);
+    const l = s.d.map((v, i) => ((i + N - s.d.length) / (N - 1) * 120).toFixed(1) + "," + (40 - Math.min(v / max, 1) * 40).toFixed(1)).join(" ");
+    const c = s.c || "currentColor";
+    return l ? `<polygon points="${l} 120,40 ${x0},40" fill="${c}" opacity=".15"/><polyline points="${l}" fill="none" stroke="${c}" stroke-width="1.5"/>` : "";
+  }).join("");
+  return `<svg class="ch ${cls}" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10H120M0 20H120M0 30H120"/>${g}</svg>`;
+};
+const graph = (label, pct, detail, data) => `<div class="row"><div class="lbl"><span>${label}${detail ? ` <span class="meta">${detail}</span>` : ""}</span><b>${pct.toFixed(0)}%</b></div>${svg([{ d: data }], 100, lvl(pct) || "ok")}</div>`;
+
+function meter(label, pct, detail){
+  return `<div class="row"><div class="lbl"><span>${label}${detail ? ` <span class="meta">${detail}</span>` : ""}</span><b>${pct.toFixed(0)}%</b></div>
+  <div class="track"><div class="fill ${lvl(pct)}" style="width:${pct}%"></div></div></div>`;
+}
+
+function pcList(){
+  return Object.entries(st.pcs).map(([ip, v]) => {
+    const g = st.assign[v.d.host];
+    return { ip, online: v.online, d: v.d, group: st.groups.includes(g) ? g : "" };
+  }).sort((a, b) => (a.d.user || a.d.host).localeCompare(b.d.user || b.d.host, undefined, { numeric: true, sensitivity: "base" }));
+}
+
+function pwr(p){
+  const h = esc(p.d.host), wake = (st.wol || []).includes(p.d.host);
+  const b = (act, label, cls, on, tip) => `<button class="${cls}" data-pwr="${act}" data-host="${h}"${on ? "" : " disabled"} title="${esc(tip || label)}">${ico(act)}<span>${label}</span></button>`;
+  return `<div class="pwr">
+    ${b("powershell", "PowerShell", "pa", p.online, "Jalankan perintah PowerShell di PC ini")}
+    ${b("closeapps", "Tutup app", "pa", p.online, "Menutup semua jendela aplikasi di PC siswa untuk mengosongkan RAM")}
+    ${b("sendfile", "Kirim file", "pa", p.online, "Kirim file ke folder Downloads di PC ini")}
+    ${b("shutdown", "Matikan", "pd", p.online)}
+    ${b("restart", "Restart", "pk", p.online)}
+    ${b("wake", "Hidupkan", "pn", !p.online && wake, !p.online && !wake ? "Alamat MAC belum diketahui: nyalakan PC ini sekali dengan agent aktif." : "")}
+    ${b("apps", "Aplikasi", "pk", p.online, "Lihat daftar aplikasi dan uninstall dari PC ini")}
+  </div>`;
+}
+
+function limBlock(p){
+  const d = p.d, it = d.internet || {}, lm = (st.limits || {})[d.host] || {}, used = it.dipakai || 0, cap = lm.kuota || 0;
+  const top = !p.online ? "" : cap ? meter("Kuota internet", Math.min(used / cap * 100, 100), fmtB(used) + " / " + fmtB(cap)) : `<div class="row"><div class="lbl"><span>Internet terpakai</span><b>${fmtB(used)}</b></div></div>`;
+  const sp = lm.kecepatan || 0, parts = [cap ? "Kuota aktif" : "", sp ? (!p.online || it.kec === sp ? "Maks " + sp + " Mbps" : "Mengatur " + sp + " Mbps") : ""].filter(Boolean).join(" · ") || "Tanpa batas";
+  const s = it.terblokir ? ["blk", "Internet diblokir"] : lm.blokir ? ["blk", "Menunggu diblokir"] : sp && p.online && it.kec_err ? ["blk", "Kecepatan gagal: " + esc(it.kec_err)] : ["meta", parts];
+  return `${top}<div class="limr"><span class="${s[0]}">${s[1]}</span><button class="lb" data-limit="${esc(d.host)}">Atur batas</button></div>`;
+}
+
+function card(p){
+  const d = p.d, name = d.user || d.host, h = hist[d.host] || { cpu: [], ram: [], dl: [], ul: [] };
+  const mk = (badge, extra) => `<div class="ct"><div><div class="name">${esc(name)}</div><div class="meta">${esc(d.ip || p.ip)} · ${esc(d.host)} · ${esc(d.os)}</div></div><div style="display:flex;gap:8px;align-items:flex-start"><button class="ib" data-proc="${esc(d.host)}" title="Proses terberat & internet terbesar" aria-label="Detail proses">${ico("info")}</button><span class="badge" role="img" aria-label="${badge}" title="${badge}"></span></div></div>`;
+  const sel = `<div class="foot"><label for="g-${esc(d.host)}">Grup</label>
+    <select class="gsel" id="g-${esc(d.host)}" data-host="${esc(d.host)}">
+      <option value="">Tanpa grup</option>
+      ${st.groups.map(g => `<option value="${esc(g)}"${g === p.group ? " selected" : ""}>${esc(g)}</option>`).join("")}
+    </select></div>`;
+  if (!p.online) return `<div class="card off" id="c-${esc(d.host)}"${gst(p)}>${mk("Offline")}<div class="err">Offline. Pastikan PC menyala dan agent_siswa berjalan.</div>${limBlock(p)}${pwr(p)}${krBlock(d.host)}${sel}</div>`;
+  const ds = d.disks && d.disks.length ? d.disks : [{ nama: "", ...d.disk }];
+  const worst = Math.max(d.cpu.persen, d.ram.persen, ...ds.map(x => x.persen));
+  const miss = periMiss(d);
+  const dg = d.diagnosa || {}, netBad = dg.st === "memperbaiki" || dg.st === "gagal";
+  const cls = worst >= 90 ? "hot" : (worst >= 75 || miss.length || netBad) ? "warm" : "";
+  const cores = d.cpu.per_inti.map(x => `<i style="height:${Math.max(x, 2)}%" title="${x}%"></i>`).join("");
+  const extra = [d.suhu != null && d.cpu.suhu == null ? `Suhu ${d.suhu}°C` : "", d.baterai ? `Baterai ${d.baterai.persen}%${d.baterai.dicas ? " (dicas)" : ""}` : ""].filter(Boolean).join(" · ");
+  const more = detail ? `<div class="dt">
+    ${d.cpu.nama ? `<div class="meta">${esc(d.cpu.nama)}</div>` : ""}
+    ${(d.cpu.suhu_inti || []).length ? `<div class="temps">${d.cpu.suhu_inti.map(x => `<span class="tc ${tl(x.suhu)}"><i>${esc(x.nama.replace(/^(?:CPU )?Core\s*/i, "Inti "))}</i>${x.suhu}°C</span>`).join("")}</div>` : d.cpu.suhu == null ? `<div class="meta">Suhu CPU tidak terbaca di PC ini.</div>` : ""}
+    <div class="cores" aria-hidden="true">${cores}</div>
+    <div class="meta" style="margin-top:10px">Menyala ${fmtUp(d.uptime_detik)}${extra ? " · " + extra : ""}</div></div>` : "";
+  return `<div class="card ${cls}" id="c-${esc(d.host)}"${gst(p)}>${mk(cls === "hot" ? "Peringatan" : cls === "warm" ? "Perhatian" : "Normal")}
+    ${graph("CPU", d.cpu.persen, d.cpu.inti + " inti" + (d.cpu.suhu != null ? ` · <span class="tmp ${tl(d.cpu.suhu)}">${d.cpu.suhu}°C</span>` : ""), h.cpu)}
+    ${graph("RAM", d.ram.persen, fmtB(d.ram.terpakai) + " / " + fmtB(d.ram.total), h.ram)}
+    ${ds.map(x => meter("Disk" + (x.nama ? " " + esc(x.nama) : ""), x.persen, fmtB(x.terpakai) + " / " + fmtB(x.total))).join("")}
+    <div class="net"><div><span class="meta">Unduh</span><b style="color:var(--accent)">${fmtS(d.jaringan.download)}</b></div><div><span class="meta">Unggah</span><b style="color:var(--warn)">${fmtS(d.jaringan.upload)}</b></div></div>${svg([{ d: h.dl, c: "var(--accent)" }, { d: h.ul, c: "var(--warn)" }], Math.max(1024, ...h.dl, ...h.ul))}
+    ${miss.length ? `<div class="limr"><span class="blk">${miss.join(" dan ")} tidak terdeteksi</span></div>` : ""}
+    ${netBad ? `<div class="limr"><span class="blk">${dg.st === "memperbaiki" ? "Internet putus, diperbaiki otomatis: " : "Internet bermasalah: "}${esc(dg.msg || "")}</span></div>` : ""}
+    ${limBlock(p)}
+    ${more}
+    ${pwr(p)}
+    ${krBlock(d.host)}
+    ${sel}</div>`;
+}
+
+function section(title, list){
+  const on = list.filter(p => p.online).length;
+  return `<section class="grp"><h2>${esc(title)}<span>${on}/${list.length} online</span></h2>
+    <div class="cards">${list.map(card).join("")}</div></section>`;
+}
+
+let hlHost = "", hlUntil = 0;
+function warnList(){
+  return pcList().filter(p => p.online).map(p => {
+    const d = p.d, ds = d.disks && d.disks.length ? d.disks : [{ ...d.disk }];
+    const m = { CPU: d.cpu.persen, RAM: d.ram.persen, Disk: Math.max(...ds.map(x => x.persen)) };
+    const w = Math.max(...Object.values(m)), miss = periMiss(d);
+    const t = [...Object.entries(m).filter(([, x]) => x >= 75).map(([k, x]) => k + " " + Math.round(x) + "%"), ...miss.map(x => x + " hilang"), ...(["memperbaiki", "gagal"].includes((d.diagnosa || {}).st) ? ["Internet bermasalah"] : [])].join(", ");
+    return { p, w, t, hot: w >= 90 };
+  }).filter(x => x.t).sort((a, b) => b.w - a.w);
+}
+
+let pressing = false;   // tombol sedang ditekan: tunda render agar klik tidak hilang
+document.addEventListener("pointerdown", e => { pressing = !!e.target.closest("#main button, .pop button"); });
+["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, () => setTimeout(() => { pressing = false; }, 0)));
+
+const shownPcs = () => { const a = pcList(); return view === "all" ? a : view === "none" ? a.filter(p => !p.group) : a.filter(p => "g:" + p.group === view); };
+
+function render(){
+  if (pressing) return;
+  // jangan bangun ulang saat menu grup sedang dibuka
+  const ae = document.activeElement;
+  if (ae && ((ae.classList && ae.classList.contains("gsel")) || ae.type === "color")) return;
+
+  const all = pcList();
+  if (view.startsWith("g:") && !st.groups.includes(view.slice(2))) view = "all";
+  const none = all.filter(p => !p.group);
+
+  const tab = (v, label, n) => `<button class="${view === v ? "on" : ""}" data-view="${esc(v)}">${esc(label)}<span class="n">${n}</span></button>`;
+  let t = '<div class="seg">' + tab("all", "Semua", all.length);
+  st.groups.forEach(g => { t += tab("g:" + g, g, all.filter(p => p.group === g).length); });
+  if (none.length && st.groups.length) t += tab("none", "Tanpa grup", none.length);
+  t += "</div>";
+  t += `<button class="act" data-act="add">+ Grup baru</button>`;
+  if (view.startsWith("g:")) t += `<button class="act" data-act="rename">Ganti nama</button><button class="act danger" data-act="del">Hapus grup</button><label class="gc">Warna grup<input type="color" data-gc value="${gcol(view.slice(2))}"></label><button class="act" data-act="gcreset">Warna otomatis</button>`;
+  t += `<span class="sep"></span><button class="act" data-act="detail">${detail ? "Detail: tampil" : "Detail: ringkas"}</button>`;
+  if (!isHttp) t += `<button class="act" data-act="server">Server: ${esc(base.replace("http://", ""))}</button>`;
+  const fdl = fleetSeries("dl"), ful = fleetSeries("ul");
+  $("fleet").innerHTML = `${svg([{ d: fdl, c: "var(--accent)" }, { d: ful, c: "var(--warn)" }], Math.max(1024, ...fdl, ...ful))}<span style="color:#008000">■ Unduh</span> <span style="color:#808000">■ Unggah</span> · total internet, 2 menit terakhir`;
+  $("tabs").innerHTML = t;
+  const wlist = warnList();
+  $("wp").innerHTML = '<h4>Peringatan</h4>' + (wlist.map(x => `<button class="${x.hot ? "hot" : ""}" data-wh="${esc(x.p.d.host)}"><span class="wn"><span>${esc(x.p.d.user || x.p.d.host)}</span><span class="wg"${x.p.group ? ` style="--gc:${gcol(x.p.group)}"` : ""}>${esc(x.p.group || "Tanpa grup")}</span></span><small>${esc(x.t)}</small></button>`).join("") || '<div class="none">Tidak ada peringatan</div>');
+  const sp = shownPcs();
+  const grp = x => `<span class="wg"${x.group ? ` style="--gc:${gcol(x.group)}"` : ""}>${esc(x.group || "Tanpa grup")}</span>`;
+  const offl = sp.filter(x => !x.online);
+  $("op").innerHTML = `<h4>PC tidak menyala (${offl.length})</h4>` + (offl.map(x => `<button data-wh="${esc(x.d.host)}"><span class="wn"><span>${esc(x.d.user || x.d.host)}</span>${grp(x)}</span><small>${esc(x.d.ip || x.ip)} · ${esc(x.d.host)}</small></button>`).join("") || '<div class="none">Semua PC menyala</div>');
+  const use = x => (x.d.internet || {}).dipakai || 0, top = sp.filter(x => use(x) > 0).sort((a, b) => use(b) - use(a)).slice(0, 5), mx = top.length ? use(top[0]) : 1;
+  $("tp").innerHTML = `<h4>Internet terpakai hari ini</h4>` + (top.map((x, i) => `<button data-wh="${esc(x.d.host)}"><span class="wn"><span>${i + 1}. ${esc(x.d.user || x.d.host)}</span>${grp(x)}</span><small>${fmtB(use(x))}${x.online ? "" : " · offline"}</small><span class="track"><span class="fill" style="width:${use(x) / mx * 100}%"></span></span></button>`).join("") || '<div class="none">Belum ada data pemakaian</div>');
+  const nb = $("nb");
+  if (nb) {
+    nb.hidden = !wlist.length; nb.textContent = wlist.length > 99 ? "99+" : wlist.length;
+    nb.classList.toggle("hot", wlist.some(x => x.hot));
+    $("bell").classList.toggle("ring", wlist.some(x => x.hot));
+    $("bell").setAttribute("aria-label", "Peringatan: " + wlist.length);
+  }
+
+  const shown = (view === "all" ? all : view === "none" ? none : all.filter(p => "g:" + p.group === view)).filter(vis);
+  let html = "";
+  if (view === "all") {
+    st.groups.forEach(g => { const l = all.filter(p => p.group === g && vis(p)); if (l.length) html += section(g, l); });
+    if (none.filter(vis).length) html += section(st.groups.length ? "Tanpa grup" : "Semua PC", none.filter(vis));
+  } else if (shown.length) {
+    html = section(view === "none" ? "Tanpa grup" : view.slice(2), shown);
+  }
+  if (!html) html = `<div class="empty">${!connected ? "" : q ? "Tidak ada PC yang cocok dengan pencarian." : view === "all" ? "Menunggu PC siswa terhubung. Jalankan agent_siswa di PC siswa." : "Grup ini masih kosong. Pilih grup dari menu di kartu PC."}</div>`;
+  const t0 = Date.now();
+  document.body.style.setProperty("--ph1", "-" + (t0 % 1000) + "ms");
+  document.body.style.setProperty("--ph2", "-" + (t0 % 500) + "ms");
+  $("main").innerHTML = html;
+  if (Date.now() < hlUntil && $("c-" + hlHost)) $("c-" + hlHost).classList.add("hl");
+
+  const on = shown.filter(p => p.online);
+  $("sOn").textContent = on.length + "/" + shown.length;
+  const tot = k => fmtS(shownPcs().reduce((a, p) => a + (p.online ? p.d.jaringan[k] : 0), 0));
+  $("sDl").textContent = tot("download");
+  $("sUl").textContent = tot("upload");
+  $("sUse").textContent = fmtB(shownPcs().reduce((a, p) => a + ((p.d.internet || {}).dipakai || 0), 0));
+  $("scope").textContent = (view === "all" ? "Semua PC" : view === "none" ? "Tanpa grup" : view.slice(2)) + " (" + on.length + " online" + (q ? ", hasil pencarian" : "") + ")";
+
+  const s = $("status");
+  s.className = "status" + (connected ? "" : " bad");
+  s.textContent = connected ? "" : `Tidak bisa terhubung ke server di ${base || location.origin}. Pastikan server_guru.py berjalan.`;
+}
+
+async function refresh(){
+  try {
+    const r = await fetch(base + "/api/state", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    st = await r.json(); connected = true;
+    const up = Object.values(st.pcs).filter(v => v.online);
+    up.forEach(v => { const h = hist[v.d.host] ??= { cpu: [], ram: [], dl: [], ul: [] }; push(h.cpu, v.d.cpu.persen); push(h.ram, v.d.ram.persen); push(h.dl, v.d.jaringan.download); push(h.ul, v.d.jaringan.upload); });
+    up.forEach(v => {
+      const d = v.d, a = alerts[d.host] ??= { n: 0, seen: 0 };
+      const m = { CPU: d.cpu.persen, RAM: d.ram.persen, Disk: Math.max(d.disk.persen, ...(d.disks || []).map(x => x.persen)) };
+      const worst = Math.max(...Object.values(m));
+      const pm = periMiss(d).join(" dan ");
+      if (pm && a.peri !== pm) toast((d.user || d.host) + ": " + pm + " tidak terdeteksi", "warn");
+      a.peri = pm;
+      const dgs = (d.diagnosa || {}).st || "ok";
+      if (a.dg && a.dg !== dgs) {
+        if (dgs === "memperbaiki") toast((d.user || d.host) + ": internet putus, sedang diperbaiki otomatis.", "warn");
+        else if (dgs === "gagal") toast((d.user || d.host) + ": internet gagal diperbaiki otomatis. " + ((d.diagnosa || {}).msg || ""));
+        else if (dgs === "ok" && (a.dg === "memperbaiki" || a.dg === "gagal")) toast((d.user || d.host) + ": " + ((d.diagnosa || {}).msg || "internet pulih kembali."), true);
+      }
+      a.dg = dgs;
+      const now = worst >= 90 ? 2 : worst >= 75 ? 1 : 0;   // sama dengan warna kartu: 1 = kuning, 2 = merah
+      if (worst < 70) a.seen = 0;                          // aman lagi: boleh memberi tahu lagi nanti
+      if (now > a.seen) {
+        if (++a.n >= 3) {                                  // bertahan ~6 detik, bukan lonjakan sesaat
+          a.seen = now; a.n = 0;
+          const hi = Object.entries(m).filter(([, x]) => x >= 75).map(([k, x]) => k + " " + Math.round(x) + "%").join(", ");
+          let msg = (d.user || d.host) + (now === 2 ? ": beban tinggi (" : ": perlu perhatian (") + hi + ")";
+          if (m.RAM >= 75) msg += ". Coba tombol Tutup semua aplikasi di kartunya.";
+          toast(msg, now === 1 ? "warn" : undefined);
+        }
+      } else a.n = 0;
+    });
+    Object.entries(st.hasil || {}).forEach(([h, v]) => {   // hasil uninstall dari agent
+      const k = v.st + "|" + v.t;
+      if (seenH[h] === k) return;
+      seenH[h] = k;
+      if (!hasilInit || v.st === "proses" || v.st === "antri") return;
+      const p = pcList().find(x => x.d.host === h);
+      toast((p ? p.d.user || h : h) + ": " + v.msg, v.st === "ok");
+    });
+    hasilInit = true;
+    Object.values(st.pcs).forEach(v => {   // riwayat jaringan per PC (offline = 0) agar grafik tetap utuh saat ganti grup
+      const h = nh[v.d.host] ??= { dl: [], ul: [] }, j = v.online ? v.d.jaringan : null;
+      push(h.dl, j ? j.download : 0); push(h.ul, j ? j.upload : 0);
+    });
+  } catch (e) { connected = false; }
+  render();
+  if (curBatch && $("fdlg").open) renderKirimList();
+  if ($("pdlg").open) renderProc();
+  if ($("adlg").open) loadApps();
+}
+
+async function api(body){
+  try {
+    const r = await fetch(base + "/api/group", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j.ok) alert(j.error || "Gagal menyimpan.");
+  } catch (e) { alert("Tidak bisa terhubung ke server."); }
+  await refresh();
+}
+
+["wp", "op", "tp"].forEach(id => $(id).addEventListener("click", e => {
+  const b = e.target.closest("button[data-wh]"); if (!b) return;
+  $(id).hidden = true;
+  const p = pcList().find(x => x.d.host === b.dataset.wh); if (!p) return;
+  view = p.group ? "g:" + p.group : "all"; ls.set("view", view);
+  q = ""; $("q").value = ""; hlHost = p.d.host; hlUntil = Date.now() + 4000;
+  pressing = false; render();
+  const c = $("c-" + hlHost); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" });
+}));
+
+$("tabs").addEventListener("change", e => {
+  const i = e.target.closest("input[data-gc]"); if (!i) return;
+  ls.set("gcolors", JSON.stringify({ ...gcs(), [view.slice(2)]: i.value }));
+  i.blur(); render();
+});
+
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.view) { view = b.dataset.view; ls.set("view", view); return render(); }
+  const cur = view.startsWith("g:") ? view.slice(2) : "";
+  switch (b.dataset.act) {
+    case "gcreset": { const c = gcs(); delete c[cur]; ls.set("gcolors", JSON.stringify(c)); render(); break; }
+    case "detail": detail = !detail; ls.set("detail", detail ? "1" : "0"); render(); break;
+    case "add": { const n = prompt("Nama grup baru (mis. Kelas X TKJ 1):"); if (n && n.trim()) { view = "g:" + n.trim().slice(0, 40); ls.set("view", view); api({ op: "add", name: n }); } break; }
+    case "rename": { const n = prompt("Nama baru untuk grup \"" + cur + "\":", cur); if (n && n.trim() && n.trim() !== cur) { view = "g:" + n.trim().slice(0, 40); ls.set("view", view); api({ op: "rename", name: cur, new: n }); } break; }
+    case "del": if (confirm("Hapus grup \"" + cur + "\"? PC di dalamnya menjadi tanpa grup.")) { view = "all"; ls.set("view", view); api({ op: "delete", name: cur }); } break;
+    case "server": { const a = prompt("Alamat server guru:", base); if (a && a.trim()) { base = a.trim().replace(/\/+$/, ""); if (!/^https?:\/\//.test(base)) base = "http://" + base; ls.set("serverBase", base); refresh(); } break; }
+  }
+});
+
+$("main").addEventListener("change", e => {
+  const s = e.target.closest(".gsel"); if (!s) return;
+  const host = s.dataset.host, group = s.value;
+  s.blur();
+  api({ op: "assign", host, group });
+});
+
+const ss = {
+  get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
+};
+
+async function power(hosts, action){
+  const pcs = pcList().filter(p => [].concat(hosts).includes(p.d.host)); if (!pcs.length) return;
+  const name = pcs.length > 1 ? pcs.length + " PC" : (pcs[0].d.user || pcs[0].d.host);
+  const verb = { shutdown: "matikan", restart: "restart", closeapps: "tutup semua aplikasi", wake: "hidupkan", powershell: "PowerShell" }[action];
+  let script = "";
+  if (action === "powershell") {
+    script = (prompt("Perintah PowerShell untuk " + name + ":") || "").trim();
+    if (!script) return;
+    if (!confirm("JALANKAN POWERSHELL di " + name + "?\n\n" + script)) return;
+  } else {
+    const ask = { shutdown: "MATIKAN", restart: "RESTART", closeapps: "TUTUP SEMUA APLIKASI di" }[action];
+    if (ask && !confirm(ask + " " + name + "?\nPekerjaan yang belum disimpan di PC itu bisa hilang.")) return;
+  }
+  let pin = ss.get("pin");
+  if (!pin) { pin = prompt("Masukkan PIN guru (tertera di jendela server_guru.py atau file pin.txt):"); if (!pin) return; }
+  let ok = 0, err = "";
+  for (const p of pcs) {
+    try {
+      const r = await fetch(base + "/api/power", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host: p.d.host, action, script, pin: pin.trim() }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok) { ok++; ss.set("pin", pin.trim()); }
+      else { err = j.error || "Perintah gagal dikirim."; if (r.status === 403) { ss.set("pin", null); break; } }
+    } catch (e) { err = "Tidak bisa terhubung ke server."; break; }
+  }
+  if (ok) toast(action === "wake" ? "Sinyal Wake-on-LAN dikirim ke " + name + ". PC butuh sekitar setengah menit untuk menyala." : "Perintah " + verb + " dikirim ke " + name + ".", true);
+  if (err) toast(err);
+}
+
+let limHosts = [];
+function openLimit(hosts){
+  limHosts = hosts;
+  const one = hosts.length === 1, l = one ? (st.limits || {})[hosts[0]] || {} : {};
+  const pc = one && pcList().find(p => p.d.host === hosts[0]);
+  $("dS").textContent = one ? (pc ? pc.d.user || pc.d.host : hosts[0]) : hosts.length + " PC di tampilan ini";
+  $("dK").value = one ? Math.round((l.kuota || 0) / 1048576) : "";
+  $("dM").value = one ? (l.kecepatan || 0) : "";
+  $("dU").value = "1";
+  $("dB").value = one ? (l.blokir ? "1" : "0") : "";
+  $("dR").checked = false;
+  $("dlg").showModal();
+}
+
+async function sendLimit(body){
+  let pin = ss.get("pin");
+  if (!pin) { pin = prompt("Masukkan PIN guru (tertera di jendela server_guru.py atau file pin.txt):"); if (!pin) return false; }
+  try {
+    const r = await fetch(base + "/api/limit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, pin: pin.trim() }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok) { ss.set("pin", pin.trim()); toast("Batas internet disimpan untuk " + body.hosts.length + " PC. Berlaku dalam beberapa detik.", true); refresh(); return true; }
+    if (r.status === 403) ss.set("pin", null);
+    toast(j.error || "Gagal menyimpan.");
+  } catch (e) { toast("Tidak bisa terhubung ke server."); }
+  return false;
+}
+
+$("lf").addEventListener("submit", async e => {
+  e.preventDefault();
+  const kv = $("dK").value.trim(), body = { hosts: limHosts, reset: $("dR").checked };
+  if (kv !== "") { const n = Number(kv) * Number($("dU").value); if (!(n >= 0)) return toast("Kuota tidak valid."); body.kuota_mb = n; }
+  const mv = $("dM").value.trim();
+  if (mv !== "") { const m = Number(mv); if (!(m >= 0)) return toast("Kecepatan tidak valid."); body.mbps = m; }
+  if ($("dB").value !== "") body.blokir = $("dB").value === "1";
+  if (kv === "" && !("blokir" in body) && !("mbps" in body) && !body.reset) return toast("Tidak ada perubahan.", "warn");
+  if (limHosts.length > 1 && !confirm("Terapkan ke " + limHosts.length + " PC?")) return;
+  if (await sendLimit(body)) $("dlg").close();
+});
+$("dC").addEventListener("click", () => $("dlg").close());
+$("main").addEventListener("click", e => { const b = e.target.closest("button[data-limit]"); if (b) openLimit([b.dataset.limit]); });
+
+// ---------- Kirim file ----------
+const MAX_FILE_MB = 2048;   // sama dengan MAX_FILE_MB di server_guru.py
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+const scopeName = () => view === "all" ? "Semua PC" : view === "none" ? "Tanpa grup" : view.slice(2);
+const KR = { antri: "Menunggu agent", perintah: "Perintah diterima", skrip: "Memulai unduhan", unduh: "Mengunduh", selesai: "Selesai", gagal: "Gagal", macet: "Macet" };
+let sendHosts = [], sendXhr = null, sending = false, curBatch = "", curSkipped = [], kirimTimer = null;
+
+function krBlock(host){
+  const k = (st.kirim || {})[host]; if (!k) return "";
+  const bad = k.st === "gagal" || k.st === "macet", pct = k.st === "selesai" ? 100 : k.pct || 0;
+  const lab = k.st === "unduh" ? Math.round(pct) + "%" : KR[k.st] || k.st;
+  let names = k.files.join(", "); if (names.length > 70) names = names.slice(0, 67) + "...";
+  return `<div class="kr"><div class="lbl"><span>Kirim file <span class="meta">${esc(names)}</span></span><b${bad ? ' class="blk"' : ""}>${lab}</b></div>
+    <div class="track"><div class="fill ${bad ? "bad" : ""}" style="width:${pct}%"></div></div>
+    ${k.msg ? `<div class="meta" style="margin-top:6px">${esc(k.msg)}</div>` : ""}</div>`;
+}
+
+function renderKirimList(){
+  const pcs = pcList().filter(p => sendHosts.includes(p.d.host));
+  let ok = 0, bad = 0;
+  $("fL").innerHTML = pcs.map(p => {
+    const k = (st.kirim || {})[p.d.host], mine = k && k.batch === curBatch, nm = `<div class="name" style="font-size:.9rem">${esc(p.d.user || p.d.host)}</div>`;
+    if (mine) { if (k.st === "selesai") ok++; else if (k.st === "gagal" || k.st === "macet") bad++; return `<div>${nm}${krBlock(p.d.host)}</div>`; }
+    return `<div>${nm}<div class="meta">${curSkipped.includes(p.d.host) ? "Dilewati: PC offline" : "Menunggu..."}</div></div>`;
+  }).join("");
+  $("fM").textContent = ok + " dari " + pcs.length + " PC selesai" + (bad ? " · " + bad + " bermasalah" : "");
+}
+
+function showStatus(){
+  $("fT").textContent = "Status pengiriman";
+  ["fFl", "fH", "fP", "fG"].forEach(i => { $(i).hidden = true; });
+  $("fC").textContent = "Tutup";
+  renderKirimList();
+  if (!kirimTimer) kirimTimer = setInterval(refresh, 1000);
+}
+
+function openSend(hosts){
+  sendHosts = hosts; curBatch = ""; curSkipped = [];
+  const pcs = pcList().filter(p => hosts.includes(p.d.host));
+  $("fT").textContent = "Kirim file";
+  $("fS").textContent = pcs.length === 1 ? (pcs[0].d.user || pcs[0].d.host) : pcs.length + " PC online · " + scopeName();
+  $("fF").value = ""; $("fF").disabled = false; $("fG").disabled = false;
+  ["fFl", "fH", "fG"].forEach(i => { $(i).hidden = false; });
+  $("fC").textContent = "Batal";
+  $("fP").hidden = true; $("fP").value = 0; $("fM").textContent = ""; $("fL").innerHTML = "";
+  $("fdlg").showModal();
+}
+
+function upFile(f, batch, pin, onProg){
+  return new Promise((res, rej) => {
+    const x = sendXhr = new XMLHttpRequest();
+    x.open("POST", base + "/upload?batch=" + batch + "&name=" + encodeURIComponent(f.name));
+    x.setRequestHeader("X-Pin", pin);
+    x.setRequestHeader("Content-Type", "text/plain");
+    x.upload.onprogress = e => { if (e.lengthComputable) onProg(e.loaded); };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} j.status = x.status; res(j); };
+    x.onerror = () => rej(new Error("net"));
+    x.onabort = () => rej(new Error("abort"));
+    x.send(f);
+  });
+}
+
+$("ff").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (sending) return;
+  const files = [...$("fF").files];
+  if (!files.length) return toast("Pilih file dulu.", "warn");
+  let pin = ss.get("pin");
+  if (!pin) { pin = prompt("Masukkan PIN guru (tertera di jendela server_guru.py atau file pin.txt):"); if (!pin) return; }
+  pin = pin.trim();
+  const big = files.find(f => f.size > MAX_FILE_MB * 1048576);
+  if (big) return toast(big.name + " lebih dari " + MAX_FILE_MB + " MB.");
+  try {   // cek PIN dulu agar PIN salah langsung ketahuan, bukan setelah file besar terunggah
+    const r = await fetch(base + "/api/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) { if (r.status === 403) ss.set("pin", null); return toast(j.error || "PIN salah."); }
+  } catch (err) { return toast("Tidak bisa terhubung ke server."); }
+  sending = true; $("fG").disabled = true; $("fF").disabled = true; $("fP").hidden = false; $("fP").value = 0;
+  const batch = rid(), total = files.reduce((a, f) => a + f.size, 0);
+  let done = 0, fail = "";
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      $("fM").textContent = "Mengunggah ke server " + (i + 1) + "/" + files.length + ": " + f.name + " (" + fmtB(f.size) + ")";
+      const j = await upFile(f, batch, pin, n => { $("fP").value = (done + n) / total * 100; });
+      if (!j.ok) { if (j.status === 403) ss.set("pin", null); throw new Error(j.error || "Gagal mengunggah file."); }
+      done += f.size;
+    }
+  } catch (err) {
+    fail = err.message === "net" ? "Tidak bisa terhubung ke server di " + (base || location.origin) + ". Pastikan server_guru.py berjalan." : err.message === "abort" ? "Pengiriman dibatalkan." : err.message;
+  }
+  if (!fail) {
+    $("fM").textContent = "Mengirim perintah ke PC siswa...";
+    try {
+      const r = await fetch(base + "/api/kirim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hosts: sendHosts, batch, pin }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok) { ss.set("pin", pin); curBatch = batch; curSkipped = j.skipped || []; }
+      else { if (r.status === 403) ss.set("pin", null); fail = j.error || "Perintah gagal dikirim."; }
+    } catch (err) { fail = "Tidak bisa terhubung ke server."; }
+  }
+  sending = false; sendXhr = null;
+  if (fail) { toast(fail); $("fM").textContent = fail; $("fG").disabled = false; $("fF").disabled = false; $("fP").hidden = true; return; }
+  showStatus(); refresh();
+});
+$("fC").addEventListener("click", () => { if (sending && sendXhr) sendXhr.abort(); else $("fdlg").close(); });
+$("fdlg").addEventListener("cancel", e => { if (sending) e.preventDefault(); });
+$("fdlg").addEventListener("close", () => { clearInterval(kirimTimer); kirimTimer = null; });
+
+$("ctl").innerHTML = [["powershell", "pa", "PowerShell"], ["sendfile", "pa", "Kirim file"], ["shutdown", "pd", "Matikan"], ["restart", "pk", "Restart"], ["wake", "pn", "Hidupkan"], ["limit", "pa", "Batas internet"]]
+  .map(([a, c, l]) => `<button class="${c}" data-bulk="${a}" title="${l}" aria-label="${l}">${ico(a)}</button>`).join("") +
+  `<button class="pk" id="bell" data-bell title="Peringatan" aria-label="Peringatan" aria-haspopup="dialog">${ico("bell")}<span class="nb" id="nb" hidden>0</span></button>`;
+const POPS = ["wp", "op", "tp"];
+function togglePop(id, atTop){
+  const w = $(id), open = w.hidden;
+  POPS.forEach(i => { $(i).hidden = true; });
+  w.hidden = !open;
+  if (open && !atTop) w.style.bottom = (innerHeight - document.querySelector(".bar").getBoundingClientRect().top + 8) + "px";
+}
+$("ctl").addEventListener("click", e => { if (e.target.closest("#bell")) togglePop("wp"); });
+$("useB").addEventListener("click", () => togglePop("tp"));
+$("sumB").addEventListener("click", () => togglePop("op", true));
+document.addEventListener("click", e => { if (!e.target.closest(".pop, #bell, #useB, #sumB")) POPS.forEach(i => { $(i).hidden = true; }); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") POPS.forEach(i => { $(i).hidden = true; }); });
+$("q").addEventListener("input", e => { q = e.target.value.trim().toLowerCase(); render(); });
+$("ctl").addEventListener("click", e => {
+  const b = e.target.closest("button[data-bulk]"); if (!b) return;
+  const a = b.dataset.bulk, w = st.wol || [];
+  if (a === "sendfile") { const l = shownPcs().filter(vis).filter(p => p.online); return l.length ? openSend(l.map(p => p.d.host)) : toast("Tidak ada PC online di tampilan ini.", "warn"); }
+  if (a === "limit") { const l = shownPcs().filter(vis); return l.length ? openLimit(l.map(p => p.d.host)) : toast("Tidak ada PC di tampilan ini.", "warn"); }
+  const l = shownPcs().filter(vis).filter(p => a === "wake" ? !p.online && w.includes(p.d.host) : p.online);
+  if (!l.length) return toast("Tidak ada PC yang sesuai di tampilan ini.", "warn");
+  power(l.map(p => p.d.host), a);
+});
+
+let procHost = "";
+function renderProc(){
+  const p = pcList().find(x => x.d.host === procHost); if (!p) return;
+  const d = p.d, tb = (h, rows, n) => `<table><tr><th>${h[0]}</th><th>${h[1]}</th><th>${h[2]}</th></tr>${rows || '<tr><td colspan="3" class="meta">Belum ada data</td></tr>'}</table>`;
+  $("pT").textContent = d.user || d.host;
+  $("pS").textContent = p.online ? d.host : d.host + " · offline";
+  $("pB").innerHTML = tb(["Proses terberat", "CPU", "RAM"], (d.proses || []).map(x => `<tr><td>${esc(x.nama)}</td><td>${x.cpu}%</td><td>${x.ram}%</td></tr>`).join("")) +
+    tb(["Internet terbesar", "Kecepatan", "Total"], (d.app_net || []).map(x => `<tr><td>${esc(x.nama)}</td><td>${fmtS(x.kec)}</td><td>${fmtB(x.total)}</td></tr>`).join(""));
+}
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button[data-proc]"); if (!b) return;
+  procHost = b.dataset.proc; renderProc(); $("pdlg").showModal();
+});
+$("pC").addEventListener("click", () => $("pdlg").close());
+
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button[data-pwr]"); if (!b || b.disabled) return;
+  if (b.dataset.pwr === "sendfile") return openSend([b.dataset.host]);
+  if (b.dataset.pwr === "apps") return openApps(b.dataset.host);
+  power(b.dataset.host, b.dataset.pwr);
+});
+
+// ---------- Aplikasi (uninstall) ----------
+let appsHost = "", appsList = [], appsKey = "", appsQ = "", appsH0 = "", appsErr = "", appsT0 = 0, appsFail = "";
+const hKey = h => h ? h.st + "|" + h.t : "";
+
+async function openApps(host){
+  const p = pcList().find(x => x.d.host === host); if (!p) return;
+  appsHost = host; appsList = []; appsKey = ""; appsQ = ""; appsH0 = hKey((st.hasil || {})[host]); appsErr = ""; appsFail = ""; appsT0 = Date.now();
+  $("aq").value = "";
+  $("aT").textContent = "Aplikasi di " + (p.d.user || host);
+  $("aS").textContent = host;
+  $("aL").innerHTML = "";
+  $("aR").textContent = "Meminta daftar aplikasi dari PC...";
+  $("adlg").showModal();
+  try {
+    const r = await fetch(base + "/api/apps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) appsFail = j.error || "Gagal meminta daftar aplikasi.";
+  } catch (e) { appsFail = "Tidak bisa terhubung ke server."; }
+  appsStatus();
+}
+
+function appsStatus(){
+  const h = (st.hasil || {})[appsHost];
+  const fresh = h && hKey(h) !== appsH0, busy = fresh && (h.st === "antri" || h.st === "proses"), pg = $("aPg");
+  pg.hidden = !(fresh && (busy || h.st === "ok"));
+  if (!pg.hidden) pg.value = h.st === "ok" ? 100 : (h.pr ?? (h.st === "antri" ? 2 : 10));
+  document.querySelectorAll("#aL button[data-un]").forEach(b => b.disabled = busy);   // satu uninstall per PC
+  if (fresh) { $("aR").textContent = (h.name ? h.name + ": " : "") + h.msg + (busy && h.pr != null ? " (" + h.pr + "%)" : ""); return; }
+  if (appsFail) { $("aR").textContent = appsFail; return; }
+  if (appsKey) { $("aR").textContent = (appsErr ? appsErr + " · " : "") + appsList.length + " aplikasi"; return; }
+  $("aR").textContent = Date.now() - appsT0 > 15000
+    ? "Belum ada jawaban dari agent. Pastikan agent di PC itu sudah versi terbaru (build ulang .exe lalu ganti di PC siswa) dan server_guru.py yang baru sudah dijalankan ulang."
+    : "Meminta daftar aplikasi dari PC...";
+}
+
+function renderApps(){
+  const l = appsList.filter(a => !appsQ || (a.nama + " " + a.pub).toLowerCase().includes(appsQ));
+  $("aL").innerHTML = l.map(a => `<div class="ar"><div class="an">${esc(a.nama)}<small>${esc([a.ver, a.pub, a.s ? "Microsoft Store" : ""].filter(Boolean).join(" · "))}</small></div>${a.nu ? '<span class="meta">Tidak bisa dihapus dari sini</span>' : `<button type="button" data-un="${esc(a.id)}" data-nm="${esc(a.nama)}">Hapus</button>`}</div>`).join("") || '<div class="meta">Tidak ada aplikasi.</div>';
+}
+
+async function loadApps(){
+  if (!appsHost) return;
+  try {
+    const r = await fetch(base + "/api/apps?host=" + encodeURIComponent(appsHost), { cache: "no-store" });
+    const j = await r.json();
+    if (j.ok && String(j.t) !== appsKey) { appsKey = String(j.t); appsList = j.list; appsErr = j.err || ""; renderApps(); }
+  } catch (e) {}
+  appsStatus();
+}
+
+$("aL").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-un]"); if (!b) return;
+  const id = b.dataset.un, nm = b.dataset.nm, pcn = $("aT").textContent.replace("Aplikasi di ", "");
+  if (!confirm("UNINSTALL \"" + nm + "\" dari " + pcn + "?\n\nAplikasi dihapus tanpa jendela dan ikon desktopnya dibersihkan. Pekerjaan yang belum disimpan di aplikasi itu bisa hilang.")) return;
+  let pin = ss.get("pin");
+  if (!pin) { pin = prompt("Masukkan PIN guru (tertera di jendela server_guru.py atau file pin.txt):"); if (!pin) return; }
+  try {
+    const r = await fetch(base + "/api/power", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host: appsHost, action: "uninstall", app: id, appname: nm, pin: pin.trim() }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok) { ss.set("pin", pin.trim()); appsH0 = ""; appsFail = ""; $("aR").textContent = "Perintah uninstall " + nm + " dikirim, menunggu agent..."; $("aPg").hidden = false; $("aPg").value = 2; document.querySelectorAll("#aL button[data-un]").forEach(x => x.disabled = true); }
+    else { if (r.status === 403) ss.set("pin", null); appsFail = j.error || "Perintah gagal dikirim."; appsStatus(); }
+  } catch (err) { appsFail = "Tidak bisa terhubung ke server."; appsStatus(); }
+});
+$("aq").addEventListener("input", e => { appsQ = e.target.value.trim().toLowerCase(); renderApps(); });
+$("aC").addEventListener("click", () => $("adlg").close());
+$("adlg").addEventListener("close", () => { appsHost = ""; $("aPg").hidden = true; });
+
+// ---------- Riwayat internet harian ----------
+let rwy = null, rwySel = "";
+const hTot = p => p.dl + p.ul;
+const hTop = (l, k) => l.reduce((m, p) => (!m || p[k] > m[k] ? p : m), null);
+const hName = p => p.user || p.host;
+const hDate = t => { try { return new Date(t + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch (e) { return t; } };
+
+function renderRwy(){
+  const box = $("hB"), sc = box.scrollTop;
+  if (!rwy || !rwy.days.length) { box.innerHTML = '<div class="meta">Belum ada riwayat. Data muncul setelah agent versi terbaru melapor.</div>'; return; }
+  const cell = (p, k) => p && p[k] > 0 ? esc(hName(p)) + "<small>" + fmtB(p[k]) + "</small>" : "–";
+  const rows = rwy.days.map(d => {
+    const l = d.pcs, tot = l.reduce((a, p) => a + hTot(p), 0);
+    return `<tr data-tgl="${esc(d.tgl)}"${d.tgl === rwySel ? ' class="sel"' : ""}><td>${esc(hDate(d.tgl))}${d.tgl === rwy.today ? "<small>Hari ini</small>" : ""}</td><td class="n">${fmtB(tot)}</td><td>${cell(hTop(l, "dl"), "dl")}</td><td>${cell(hTop(l, "ul"), "ul")}</td></tr>`;
+  }).join("");
+  const day = rwy.days.find(d => d.tgl === rwySel), det = day ? day.pcs.slice().sort((a, b) => hTot(b) - hTot(a)) : [];
+  box.innerHTML = `<table><thead><tr><th>Tanggal</th><th class="n">Internet terpakai</th><th>Unduh terbanyak</th><th>Unggah terbanyak</th></tr></thead><tbody>${rows}</tbody></table>`
+    + (day ? `<div><h4>Rincian ${esc(hDate(day.tgl))}</h4><table><thead><tr><th>PC</th><th class="n">Unduh</th><th class="n">Unggah</th><th class="n">Terpakai</th></tr></thead><tbody>${det.map(p => `<tr><td>${esc(hName(p))}<small>${esc([p.host, p.grup].filter(Boolean).join(" · "))}</small></td><td class="n">${fmtB(p.dl)}</td><td class="n">${fmtB(p.ul)}</td><td class="n">${fmtB(hTot(p))}</td></tr>`).join("")}</tbody></table></div>` : "");
+  box.scrollTop = sc;
+}
+
+async function loadRwy(){
+  try {
+    const r = await fetch(base + "/api/riwayat", { cache: "no-store" });
+    const j = await r.json();
+    if (j.ok) { rwy = j; if (!rwySel || !j.days.some(d => d.tgl === rwySel)) rwySel = (j.days[0] || {}).tgl || ""; renderRwy(); }
+  } catch (e) { $("hB").innerHTML = '<div class="meta">Tidak bisa terhubung ke server.</div>'; }
+}
+$("histB").addEventListener("click", () => { rwy = null; $("hB").innerHTML = '<div class="meta">Memuat...</div>'; $("hdlg").showModal(); loadRwy(); });
+$("hB").addEventListener("click", e => { const tr = e.target.closest("tr[data-tgl]"); if (tr) { rwySel = tr.dataset.tgl; renderRwy(); } });
+$("hC").addEventListener("click", () => $("hdlg").close());
+setInterval(() => { if ($("hdlg").open) loadRwy(); }, 10000);
+
+const app = document.querySelector(".app");
+const setSide = o => { app.classList.toggle("closed", !o); $("menu").setAttribute("aria-expanded", o); ls.set("side", o ? "1" : "0"); };
+setSide(ls.get("side") !== "0");
+$("menu").addEventListener("click", () => setSide(app.classList.contains("closed")));
+
+render(); refresh(); setInterval(refresh, INTERVAL);
+</script>
+</body>
+</html>
